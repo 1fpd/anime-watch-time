@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime watch time</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#100e17;color:#efecf7;font:15px/1.5 Manrope,system-ui,sans-serif;padding:24px 14px}
+main{max-width:920px;margin:auto;display:grid;gap:16px;grid-template-columns:1fr 1fr;align-items:start}
+h1{grid-column:1/-1;font-size:26px}h2{font-size:16px;margin-bottom:10px}
+section{background:#1a1724;border-radius:18px;padding:18px}
+label{display:block;font-size:13px;color:#a9a3bd;margin-top:12px}
+input,button{font:inherit;color:inherit;border-radius:10px;border:1px solid #332e45;background:#100e17;padding:9px 12px}
+input[type=text],input[type=number]{width:100%}input[type=range]{width:100%;accent-color:#b69cff;padding:0;border:0}
+button{cursor:pointer;transition:.2s}button:hover{border-color:#b69cff}
+button.on{background:#b69cff;color:#17102b;border-color:#b69cff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>input{flex:1;width:auto!important;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.list{display:grid;gap:6px;margin-top:8px;max-height:230px;overflow:auto}
+.item{display:flex;gap:10px;align-items:center;text-align:left}.item img{width:32px;height:44px;object-fit:cover;border-radius:5px}
+#big{font-size:46px;font-weight:800;line-height:1.1;color:#cbb8ff}
+progress{width:100%;height:8px;accent-color:#b69cff;margin:10px 0}
+table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #2b2739}td+td{text-align:right}
+small{color:#a9a3bd}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+.plan{border:1px solid #3a2f5c}.head,.split{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.head{border-bottom:1px solid #2f2948;padding-bottom:12px;margin-bottom:14px}.head h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#b9b2d0}
+.live,.green{color:#35d07f}.live{font-size:12px;border:1px solid #1f6b46;background:#10281f;border-radius:20px;padding:3px 10px}
+.show{display:flex;gap:12px}#cover{width:72px;height:106px;object-fit:cover;border-radius:10px;background:#2b2442}#cover:not([src]){content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='106'/%3E")}
+h3{font-size:19px;line-height:1.3}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tags span,#finish{border:1px solid #6b45b8;background:#2c1f4d;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600}
+.box{background:#141120;border:1px solid #2f2948;border-radius:12px;padding:12px;margin-top:12px}
+#big{font-size:36px;font-weight:800}#finish{display:inline-block;margin:4px 0 10px}
+#bar{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-bottom:6px}#bar i{height:9px;border-radius:3px;background:#2d2942}#bar i.f{background:#9b5cf6}
+#pct{color:#a970ff}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.trio div{background:#1d1930;border:1px solid #2f2948;border-radius:12px;padding:10px 4px}.trio b{display:block;font-size:20px}
+.trio span{display:block;font-size:11px;text-transform:uppercase;color:#b9b2d0}.trio em{font-style:normal;font-size:12px;color:#a970ff}
+.meter{height:8px;border-radius:8px;background:#22c55e;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:#9b5cf6;transition:width .3s}
+#watched{-webkit-appearance:none;appearance:none;height:10px;border-radius:10px;background:#5a5470;margin:10px 0}
+#watched::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#9b5cf6;border:3px solid #fff;box-shadow:0 0 8px #9b5cf6;cursor:pointer}
+#watched::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#9b5cf6;border:3px solid #fff}
+#wPct{color:#a970ff}#total{opacity:.6;cursor:default}
+</style></head><body><main>
+<h1>Anime watch time</h1>
+<div style="display:grid;gap:16px">
+<section><h2>Pick an anime</h2>
+  <div class="row"><button id="al" class="on">AniList</button><button id="mal">MyAnimeList</button></div>
+  <div class="row"><input type="text" id="q" placeholder="Search any anime"><button id="search">Search</button></div>
+  <div class="row"><input type="text" id="user" placeholder="Username"><button id="import">Load my list</button></div>
+  <div class="list" id="results" aria-live="polite"></div>
+  <label>Title<input type="text" id="title"></label>
+  <label><span class="split"><span>Watched: <b id="wOut"></b> eps</span><b id="wPct"></b></span><input type="range" id="watched" min="0"></label>
+  <div class="two">
+    <label>Total episodes<input type="number" id="total" readonly></label>
+    <label>Minutes per episode<input type="number" id="mins" min="1"></label>
+    <label>Filler episodes to skip<input type="number" id="filler" min="0"></label>
+  </div>
+</section>
+<section><h2>Your pace</h2>
+  <label>Episodes per watch day: <b id="perOut"></b><input type="range" id="per" min="1" max="24"></label>
+  <label>Days you watch</label><div class="row" id="days"></div>
+  <div class="row"><button id="skip"></button></div>
+</section>
+</div>
+<section class="plan">
+  <div class="head"><h2>Your watch plan</h2><span class="live">● Updates live</span></div>
+  <div class="show"><img id="cover" alt=""><div><h3 id="name"></h3><small id="meta"></small><div class="tags" id="tags"></div></div></div>
+  <div class="box"><div><span id="big"></span> <small>left to watch</small></div>
+    <div id="finish"></div><div id="bar"></div>
+    <div class="split"><small id="prog"></small><b id="pct"></b></div></div>
+  <div class="trio" id="stats"></div>
+  <div class="box"><div class="split"><b>Time saved on OP/ED</b><b class="green" id="saved"></b></div>
+    <div class="meter"><i id="used"></i></div><small id="legend"></small></div>
+  <h2 style="margin-top:18px">Other paces</h2><table id="compare"></table>
+  <div class="row"><button id="ics">Add to calendar</button><button id="copy">Copy summary</button></div>
+</section>
+</main>
+<script>
+const MAL_WORKER = ""; // paste your MyAnimeList Worker link between the quotes
+const $ = id => document.getElementById(id);
+let site = "al";
+["al","mal"].forEach(k => $(k).onclick = () => { site = k; $("al").className = k === "al" ? "on" : ""; $("mal").className = k === "mal" ? "on" : ""; $("results").textContent = ""; });
+async function mal(params) {
+  if (!MAL_WORKER) throw new Error("set up the MyAnimeList Worker first (see README)");
+  const r = await fetch(MAL_WORKER + "?" + new URLSearchParams(params));
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j.entries;
+}
+let s = { title: "Date A Live", total: 12, watched: 11, mins: 23, filler: 0, per: 2, days: [0,1,2,3,4,5,6], skip: true, user: "" };
+try { Object.assign(s, JSON.parse(localStorage.getItem("plan"))); } catch {}
+const fields = ["title","total","watched","mins","filler","per","user"];
+const fill = () => { $("watched").max = s.total; s.watched = Math.min(s.watched, s.total); fields.forEach(k => $(k).value = s[k]); };
+const fmt = m => `${Math.floor(m/60)}h ${Math.round(m%60)}m`;
+const day = d => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
+function plan(per) {
+  const left = Math.max(0, s.total - s.watched - s.filler);
+  const dates = [], d = new Date();
+  for (let n = left; n > 0 && s.days.length && dates.length < 3000; d.setDate(d.getDate() + 1))
+    if (s.days.includes(d.getDay())) { dates.push(new Date(d)); n -= per; }
+  return { left, dates, end: dates.at(-1) };
+}
+function rows(table, data) {
+  table.textContent = "";
+  data.forEach(([a, b]) => { const r = table.insertRow(); r.insertCell().textContent = a; r.insertCell().textContent = b; });
+}
+function render() {
+  const { left, dates, end } = plan(s.per), each = Math.max(1, s.mins - (s.skip ? 3 : 0));
+  const done = s.total ? Math.min(100, s.watched / s.total * 100) : 0;
+  $("name").textContent = s.title || "Your plan";
+  $("big").textContent = fmt(left * each);
+  $("finish").textContent = !left ? "All done!" : end ? "Finish by " + day(end) : "Pick at least one watch day";
+  $("bar").replaceChildren(...Array.from({ length: 20 }, (_, i) => Object.assign(document.createElement("i"), { className: i < Math.floor(done / 5) ? "f" : "" })));
+  $("pct").textContent = Math.round(done) + "%";
+  if (s.cover) $("cover").src = s.cover; else $("cover").removeAttribute("src");
+  $("meta").textContent = `${s.total} eps`;
+  $("tags").replaceChildren(...[s.skip ? "Skip OP/ED" : "Full episodes", s.per < 3 ? "Casual pace" : s.per < 6 ? "Steady pace" : "Binge pace"]
+    .map(t => Object.assign(document.createElement("span"), { textContent: t })));
+  const span = end ? Math.round((end - new Date()) / 864e5) + 1 : 0;
+  $("stats").innerHTML = [[span, "Calendar days", (span / 7).toFixed(1) + " wks"], [dates.length, "Watch days", (span / 30.4).toFixed(1) + " mos"],
+    [left, "Remaining eps", each + " min/ep"]].map(([n, l, x]) => `<div><b>${n}</b><span>${l}</span><em>${x}</em></div>`).join("");
+  const saved = left * (s.mins - each), full = left * s.mins;
+  $("saved").textContent = `${fmt(saved)} (${full ? Math.round(saved / full * 100) : 0}%)`;
+  $("used").style.width = (full ? (full - saved) / full * 100 : 0) + "%";
+  $("legend").textContent = `Purple: ${fmt(left * each)} to watch. Green: ${fmt(saved)} skipped.`;
+  $("prog").textContent = `${s.watched} of ${s.total} episodes watched`;
+  $("perOut").textContent = s.per;
+  $("wOut").textContent = `${s.watched} / ${s.total}`;
+  $("wPct").textContent = Math.round(done) + "%";
+  $("watched").style.background = `linear-gradient(90deg,#9b5cf6 ${done}%,#5a5470 ${done}%)`;
+  $("skip").textContent = s.skip ? "Skipping openings and endings" : "Watching openings and endings";
+  $("skip").className = s.skip ? "on" : "";
+  [...$("days").children].forEach((b, i) => b.className = s.days.includes(i) ? "on" : "");
+  rows($("compare"), [1, 3, 6, 12].map(p => [p + " a day", plan(p).end ? day(plan(p).end) : "-"]));
+  try { localStorage.setItem("plan", JSON.stringify(s)); } catch {}
+}
+fields.forEach(k => $(k).oninput = e => {
+  s[k] = ["title","user"].includes(k) ? e.target.value : Math.max(0, Math.floor(+e.target.value || 0));
+  render();
+});
+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach((n, i) => {
+  const b = document.createElement("button"); b.textContent = n;
+  b.onclick = () => { s.days = s.days.includes(i) ? s.days.filter(x => x !== i) : [...s.days, i]; render(); };
+  $("days").append(b);
+});
+$("skip").onclick = () => { s.skip = !s.skip; render(); };
+
+async function ani(query, variables) {
+  const r = await fetch("https://graphql.anilist.co", { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.errors?.[0]?.message || "AniList error " + r.status);
+  return j.data;
+}
+const M = "title{english romaji} episodes duration coverImage{medium} nextAiringEpisode{episode}";
+function show(entries) {
+  $("results").textContent = entries.length ? "" : "Nothing found.";
+  entries.forEach(({ media: m, progress = 0 }) => {
+    const b = document.createElement("button"), i = new Image();
+    const title = m.title.english || m.title.romaji;
+    const total = m.episodes || (m.nextAiringEpisode ? m.nextAiringEpisode.episode - 1 : 0);
+    b.className = "item"; i.src = m.coverImage.medium; i.alt = "";
+    b.append(i, `${title} (${total || "?"} eps${progress ? ", on " + progress : ""})`);
+    b.onclick = () => { Object.assign(s, { title, total, watched: progress, cover: m.coverImage.medium, mins: m.duration || 23, filler: 0 }); fill(); render(); };
+    $("results").append(b);
+  });
+}
+async function load(job) {
+  $("results").textContent = "Loading...";
+  try { show(await job()); }
+  catch (e) { $("results").textContent = "Couldn't load: " + e.message; }
+}
+$("search").onclick = () => load(async () => site === "mal" ? mal({ q: $("q").value.trim() }) : (await ani(
+  `query($q:String){Page(perPage:8){media(search:$q,type:ANIME){${M}}}}`, { q: $("q").value.trim() })).Page.media.map(media => ({ media })));
+$("import").onclick = () => load(async () => site === "mal" ? mal({ user: $("user").value.trim() }) : (await ani(
+  `query($u:String){MediaListCollection(userName:$u,type:ANIME,status_in:[CURRENT,PLANNING]){lists{entries{progress media{${M}}}}}}`,
+  { u: $("user").value.trim() })).MediaListCollection.lists.flatMap(l => l.entries));
+$("q").onkeydown = e => { if (e.key === "Enter") $("search").click(); };
+$("user").onkeydown = e => { if (e.key === "Enter") $("import").click(); };
+
+$("ics").onclick = () => {
+  const { dates, left } = plan(s.per);
+  const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  const events = dates.map((d, i) => ["BEGIN:VEVENT", `UID:${stamp}-${i}@animetime`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(d)}`,
+    `SUMMARY:${s.title.replace(/[\\;,]/g, "\\$&")}: ${Math.min(s.per, left - i*s.per)} episode(s)`, "END:VEVENT"].join("\r\n"));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//anime time//EN",...events,"END:VCALENDAR"].join("\r\n")], { type: "text/calendar" }));
+  a.download = "watch-plan.ics"; a.click();
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(`${s.title}: ${$("big").textContent} left. ${$("finish").textContent}`); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Couldn't copy"; }
+  setTimeout(() => $("copy").textContent = "Copy summary", 2000);
+};
+fill(); render();
+</script></body></html>
